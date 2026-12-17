@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade Chess</title>
+<style>
+:root{
+  --bg:#050607;
+  --panel:#0b1014;
+  --orange:#ff7900;
+  --orange2:#ffd34d;
+  --red:#d8121b;
+  --cream:#dfbd80;
+  --dark:#5d4329;
+  --text:#eee2c7;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  min-height:100%;
+}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(circle at center,#202326 0%,#0b0e10 45%,#020303 100%);
+  color:var(--text);
+  font-family:monospace;
+  overflow-x:auto;
+}
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.10;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 3px,
+      #fff 4px,
+      transparent 5px
+    );
+}
+#game{
+  width:1350px;
+  margin:0 auto;
+  padding:12px;
+}
+header{
+  height:78px;
+  border:2px solid var(--orange);
+  background:#070a0c;
+  padding:10px 18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 0 20px #ff650030;
+}
+.logo{
+  color:#ff7100;
+  font-size:42px;
+  font-weight:bold;
+  letter-spacing:3px;
+  text-shadow:4px 4px #6d1800;
+}
+#turn{
+  font-size:18px;
+  font-weight:bold;
+  text-align:right;
+}
+.layout{
+  display:grid;
+  grid-template-columns:240px 820px 250px;
+  gap:12px;
+  margin-top:12px;
+  align-items:start;
+}
+.panel{
+  min-height:820px;
+  background:linear-gradient(#10171c,#070a0d);
+  border:2px solid var(--orange);
+  padding:12px;
+  box-shadow:0 0 15px #ff650020;
+}
+.panel h2{
+  color:var(--orange);
+  font-size:17px;
+  margin:4px 0 10px;
+}
+button{
+  width:100%;
+  margin:5px 0;
+  padding:12px 8px;
+  background:#080c10;
+  border:2px solid var(--orange);
+  color:var(--text);
+  font-family:monospace;
+  font-weight:bold;
+  font-size:14px;
+  cursor:pointer;
+}
+button:hover{
+  background:#25170b;
+  box-shadow:0 0 12px #ff790060;
+}
+.small{
+  font-size:12px;
+  line-height:1.5;
+  color:#c9b99d;
+}
+.tag{
+  display:inline-block;
+  border:1px solid #a95000;
+  padding:4px;
+  margin:2px;
+  font-size:10px;
+}
+/* =========================
+   BOARD
+========================= */
+.board-holder{
+  width:820px;
+  height:820px;
+}
+#board{
+  width:820px;
+  height:820px;
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  grid-template-rows:repeat(8,1fr);
+  border:8px solid #17100a;
+  outline:2px solid var(--orange);
+  box-shadow:
+    0 0 30px #000,
+    0 0 25px #ff650025;
+  position:relative;
+}
+.square{
+  position:relative;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  user-select:none;
+  overflow:hidden;
+}
+.light{
+  background:#d8b77b;
+}
+.dark{
+  background:#654a2d;
+}
+.square.selected{
+  outline:4px solid var(--orange2);
+  outline-offset:-4px;
+  z-index:5;
+}
+.square.legal::after{
+  content:"";
+  width:18%;
+  height:18%;
+  border-radius:50%;
+  background:#ff8a00;
+  opacity:.85;
+  position:absolute;
+}
+.square.capture::after{
+  content:"";
+  position:absolute;
+  inset:7%;
+  border:4px solid #ff321d;
+  box-shadow:0 0 10px #ff321d;
+}
+/* =========================
+   PIECES
+========================= */
+.piece{
+  position:relative;
+  z-index:4;
+  font-family:"Times New Roman",serif;
+  font-size:78px;
+  line-height:1;
+  cursor:pointer;
+  filter:drop-shadow(3px 4px 0 #111);
+}
+.white{
+  color:#f2e9d5;
+  text-shadow:2px 2px #777;
+}
+.black{
+  color:#171717;
+  text-shadow:2px 2px #000;
+}
+.coordinate{
+  position:absolute;
+  font-size:10px;
+  font-weight:bold;
+  opacity:.7;
+  z-index:1;
+}
+.rank{
+  top:2px;
+  left:3px;
+}
+.file{
+  bottom:2px;
+  right:3px;
+}
+/* =========================
+   PERSISTENT CAPTURE MARK
+========================= */
+.splatter{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+}
+.splatter .main{
+  position:absolute;
+  width:25%;
+  height:25%;
+  left:37.5%;
+  top:37.5%;
+  background:#d8121b;
+  box-shadow:
+    -8px -5px 0 #d8121b,
+     8px -7px 0 #d8121b,
+     10px 5px 0 #d8121b,
+    -10px 7px 0 #d8121b,
+     0 11px 0 #d8121b,
+     5px 0 0 #d8121b;
+}
+.splatter span{
+  position:absolute;
+  display:block;
+  background:#d8121b;
+  image-rendering:pixelated;
+}
+.s1{width:4px;height:4px;left:24%;top:30%}
+.s2{width:4px;height:4px;left:70%;top:27%}
+.s3{width:3px;height:3px;left:19%;top:47%}
+.s4{width:4px;height:4px;left:77%;top:43%}
+.s5{width:3px;height:3px;left:28%;top:69%}
+.s6{width:4px;height:4px;left:71%;top:68%}
+.s7{width:3px;height:3px;left:43%;top:18%}
+.s8{width:3px;height:3px;left:54%;top:80%}
+.s9{width:3px;height:3px;left:16%;top:58%}
+.s10{width:3px;height:3px;left:83%;top:55%}
+.s11{width:3px;height:3px;left:57%;top:23%}
+.s12{width:3px;height:3px;left:38%;top:84%}
+.drip{
+  width:3px;
+  height:22%;
+  left:49%;
+  top:61%;
+}
+/* =========================
+   EFFECT LAYER
+========================= */
+.effects{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:80;
+  overflow:hidden;
+}
+/* VERY FAST FULL BOARD FLASH */
+.fullFlash{
+  position:absolute;
+  inset:-10px;
+  background:#fff;
+  opacity:0;
+  z-index:100;
+  pointer-events:none;
+  animation:ultraFlash .13s steps(4) forwards;
+}
+@keyframes ultraFlash{
+  0%{opacity:0}
+  8%{opacity:1}
+  18%{opacity:1}
+  35%{opacity:.65}
+  55%{opacity:.22}
+  100%{opacity:0}
+}
+/* SCREEN SHAKE */
+.boardShake{
+  animation:boardShake .18s steps(5);
+}
+@keyframes boardShake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-7px,3px)}
+  40%{transform:translate(7px,-4px)}
+  60%{transform:translate(-5px,-3px)}
+  80%{transform:translate(4px,3px)}
+}
+/* CENTRAL IMPACT */
+.impact{
+  position:absolute;
+  width:90px;
+  height:90px;
+  transform:translate(-50%,-50%);
+  background:#ff6a00;
+  clip-path:polygon(
+    50% 0,
+    62% 29%,
+    100% 12%,
+    71% 50%,
+    100% 88%,
+    57% 67%,
+    50% 100%,
+    40% 66%,
+    0 91%,
+    28% 50%,
+    0 15%,
+    40% 31%
+  );
+  box-shadow:0 0 30px #ff3c00;
+  animation:impactBoom .28s steps(5) forwards;
+}
+@keyframes impactBoom{
+  0%{
+    transform:translate(-50%,-50%) scale(.2);
+    opacity:1;
+  }
+  35%{
+    transform:translate(-50%,-50%) scale(1.2);
+    opacity:1;
+  }
+  100%{
+    transform:translate(-50%,-50%) scale(3.2);
+    opacity:0;
+  }
+}
+/* =========================
+   PIXEL BOLTS
+========================= */
+.pixelBolt{
+  position:absolute;
+  width:46px;
+  height:9px;
+  background:#ffb300;
+  box-shadow:
+    0 0 5px #fff,
+    0 0 15px #ff7200,
+    0 0 25px #ff3200;
+  animation:boltFly .25s steps(6) forwards;
+}
+@keyframes boltFly{
+  0%{
+    opacity:1;
+    transform:translateX(0) scale(1);
+  }
+  75%{
+    opacity:1;
+  }
+  100%{
+    opacity:0;
+    transform:translateX(130px) scale(.3);
+  }
+}
+/* =========================
+   RAPID BURST
+========================= */
+.rapidBurst{
+  position:absolute;
+  width:120px;
+  height:12px;
+  background:#ffe08a;
+  box-shadow:
+    0 0 7px #fff,
+    0 0 16px #ff8c00,
+    0 0 28px #ff4500;
+  transform:translate(-50%,-50%);
+  animation:rapidBurst .20s steps(5) forwards;
+}
+@keyframes rapidBurst{
+  0%{
+    opacity:1;
+    transform:translate(-50%,-50%) scaleX(.15);
+  }
+  30%{
+    opacity:1;
+    transform:translate(-50%,-50%) scaleX(1);
+  }
+  100%{
+    opacity:0;
+    transform:translate(-50%,-50%) scaleX(1.8);
+  }
+}
+/* =========================
+   DIAGONAL ENERGY BEAM
+========================= */
+.energyBeam{
+  position:absolute;
+  height:10px;
+  transform-origin:left center;
+  background:
+    linear-gradient(
+      90deg,
+      #fff8b0,
+      #ffcf32,
+      #ff7500,
+      #ff2600
+    );
+  box-shadow:
+    0 0 6px #fff,
+    0 0 15px #ff8c00,
+    0 0 28px #ff3200;
+  animation:beamFire .25s steps(5) forwards;
+}
+@keyframes beamFire{
+  0%{
+    opacity:0;
+    transform-origin:left center;
+    transform:scaleX(.05);
+  }
+  20%{
+    opacity:1;
+    transform:scaleX(1);
+  }
+  70%{
+    opacity:1;
+  }
+  100%{
+    opacity:0;
+    transform:scaleX(1.05);
+  }
+}
+/* =========================
+   ARC PROJECTILE
+========================= */
+.arcParticle{
+  position:absolute;
+  width:13px;
+  height:13px;
+  background:#ffe45c;
+  border:2px solid #fff;
+  box-shadow:
+    0 0 7px #fff,
+    0 0 18px #ff8c00;
+  animation:arcFly .40s steps(8) forwards;
+}
+@keyframes arcFly{
+  0%{
+    opacity:1;
+    transform:translate(0,0) scale(1);
+  }
+  25%{
+    transform:translate(70px,-100px) scale(1.2);
+  }
+  50%{
+    transform:translate(140px,-125px) scale(1);
+  }
+  75%{
+    transform:translate(210px,-70px) scale(.8);
+  }
+  100%{
+    opacity:0;
+    transform:translate(280px,0) scale(.25);
+  }
+}
+/* =========================
+   DUAL GOLD BURST
+========================= */
+.goldBurst{
+  position:absolute;
+  width:95px;
+  height:9px;
+  background:#fff2a0;
+  box-shadow:
+    0 0 8px #fff,
+    0 0 20px #ffd000,
+    0 0 35px #ff9500;
+  animation:goldBurst .25s steps(5) forwards;
+}
+.goldBurst.one{
+  transform:rotate(-25deg);
+}
+.goldBurst.two{
+  transform:rotate(25deg);
+}
+@keyframes goldBurst{
+  0%{
+    opacity:1;
+    transform-origin:left center;
+    scale:.1;
+  }
+  35%{
+    opacity:1;
+    scale:1;
+  }
+  100%{
+    opacity:0;
+    scale:1.8;
+  }
+}
+/* =========================
+   PIXEL PARTICLES
+========================= */
+.pixelParticle{
+  position:absolute;
+  width:7px;
+  height:7px;
+  background:#ffb000;
+  box-shadow:0 0 8px #ff6500;
+  animation:particleFly .35s steps(6) forwards;
+}
+@keyframes particleFly{
+  from{
+    opacity:1;
+    transform:translate(0,0) scale(1);
+  }
+  to{
+    opacity:0;
+    transform:
+      translate(
+        var(--dx),
+        var(--dy)
+      )
+      rotate(180deg)
+      scale(.2);
+  }
+}
+/* =========================
+   HISTORY
+========================= */
+.history{
+  height:300px;
+  overflow:auto;
+  border:1px solid #4c2c0e;
+  background:#050709;
+  padding:8px;
+  font-size:12px;
+}
+.footer{
+  text-align:center;
+  color:var(--orange);
+  margin-top:10px;
+  font-size:11px;
+}
+/* =========================
+   PROMOTION
+========================= */
+#promotion{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#000b;
+  z-index:200;
+  align-items:center;
+  justify-content:center;
+}
+.modal{
+  width:400px;
+  background:#0b1014;
+  border:3px solid var(--orange);
+  padding:20px;
+  text-align:center;
+}
+.modal button{
+  width:45%;
+  display:inline-block;
+}
+/* =========================
+   RULES MODAL
+========================= */
+#rulesModal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#000c;
+  z-index:210;
+  align-items:center;
+  justify-content:center;
+}
+.rulesBox{
+  width:600px;
+  max-width:90vw;
+  max-height:80vh;
+  overflow:auto;
+  background:#0b1014;
+  border:3px solid var(--orange);
+  padding:20px;
+}
+.rulesBox h2{
+  color:var(--orange);
+}
+.rulesBox p,
+.rulesBox li{
+  font-size:13px;
+  line-height:1.6;
+}
+@media(max-width:1380px){
+  #game{
+    margin-left:10px;
+    margin-right:10px;
+  }
+}
+</style>
+</head>
+<body>
+<div id="game">
+<header>
+  <div class="logo">♛ ARCADE CHESS</div>
+  <div id="turn">WHITE TO MOVE</div>
+</header>
+<div class="layout">
+<aside class="panel">
+<h2>GAME MODES</h2>
+<button onclick="setMode('friend')">
+👥 PLAY WITH FRIEND
+</button>
+<button onclick="setMode('ai')">
+🤖 PLAY WITH AI
+</button>
+<button onclick="onlineDemo()">
+🌐 PLAY ONLINE
+</button>
+<button onclick="showRules()">
+📖 RULES
+</button>
+<hr>
+<h2>ARCADE EFFECTS</h2>
+<div class="small">
+<span class="tag">PAWN • PIXEL BOLT</span>
+<span class="tag">ROOK • RAPID BURST</span>
+<span class="tag">BISHOP • BEAM</span>
+<span class="tag">KNIGHT • ARC</span>
+<span class="tag">QUEEN • MOVE BASED</span>
+<span class="tag">KING • DUAL BURST</span>
+</div>
+<p class="small">
+Captures trigger a super-fast board flash, impact burst, screen shake and pixel particles.
+</p>
+<p class="small">
+A persistent pixel capture mark remains on the square for the rest of the game.
+</p>
+</aside>
+<main class="board-holder">
+<div id="board"></div>
+</main>
+<aside class="panel">
+<h2>CONTROLS</h2>
+<button onclick="newGame()">
+↻ NEW GAME
+</button>
+<button onclick="undo()">
+↩ UNDO
+</button>
+<button onclick="showRules()">
+📖 RULES
+</button>
+<h2>STATUS</h2>
+<div id="status" class="small">
+Choose a piece to begin.
+</div>
+<h2>MOVE LIST</h2>
+<div id="history" class="history"></div>
+</aside>
+</div>
+<div class="footer">
+LEGAL CHESS MOVES • CASTLING • EN PASSANT • PROMOTION • NO 50-MOVE RULE
+</div>
+</div>
+<!-- PROMOTION -->
+<div id="promotion">
+<div class="modal">
+<h2>PROMOTION</h2>
+<p>Choose your new piece:</p>
+<button onclick="promote('Q')">♛ QUEEN</button>
+<button onclick="promote('R')">♜ ROOK</button>
+<button onclick="promote('B')">♝ BISHOP</button>
+<button onclick="promote('N')">♞ KNIGHT</button>
+</div>
+</div>
+<!-- RULES -->
+<div id="rulesModal">
+<div class="rulesBox">
+<h2>ARCADE CHESS RULES</h2>
+<ul>
+<li>White moves first.</li>
+<li>Pieces move according to normal chess movement.</li>
+<li>You cannot make a move that leaves your own king in check.</li>
+<li>Checkmate wins the game.</li>
+<li>Stalemate is a draw.</li>
+<li>Castling is supported.</li>
+<li>En passant is supported.</li>
+<li>Pawn promotion is supported.</li>
+<li>The 50-move rule is intentionally disabled for this custom game.</li>
+<li>Captures trigger arcade visual effects.</li>
+</ul>
+<button onclick="hideRules()">CLOSE</button>
+</div>
+</div>
+<script>
+/* =========================================================
+   PIECES
+========================================================= */
+const FILES="abcdefgh";
+const SYMBOLS={
+  w:{
+    K:"♔",
+    Q:"♕",
+    R:"♖",
+    B:"♗",
+    N:"♘",
+    P:"♙"
+  },
+  b:{
+    K:"♚",
+    Q:"♛",
+    R:"♜",
+    B:"♝",
+    N:"♞",
+    P:"♟"
+  }
+};
+let board=[];
+let turn="w";
+let selected=null;
+let legalMoves=[];
+let gameMode="friend";
+let moveHistory=[];
+let snapshots=[];
+let enPassant=null;
+let castling={
+  wK:true,
+  wQ:true,
+  bK:true,
+  bQ:true
+};
+let persistentSplatter=new Set();
+let pendingPromotion=null;
+let gameOver=false;
+/* =========================================================
+   BOARD
+========================================================= */
+function createBoard(){
+  const b=
+    Array.from(
+      {length:8},
+      ()=>Array(8).fill(null)
+    );
+  const back=[
+    "R","N","B","Q",
+    "K","B","N","R"
+  ];
+  for(let c=0;c<8;c++){
+    b[0][c]={
+      color:"b",
+      type:back[c]
+    };
+    b[1][c]={
+      color:"b",
+      type:"P"
+    };
+    b[6][c]={
+      color:"w",
+      type:"P"
+    };
+    b[7][c]={
+      color:"w",
+      type:back[c]
+    };
+  }
+  return b;
+}
+function cloneBoard(b){
+  return b.map(row=>
+    row.map(p=>
+      p ? {...p} : null
+    )
+  );
+}
+function inside(r,c){
+  return r>=0 &&
+         r<8 &&
+         c>=0 &&
+         c<8;
+}
+function other(color){
+  return color==="w" ? "b" : "w";
+}
+function squareName(r,c){
+  return FILES[c]+(8-r);
+}
+function coordKey(r,c){
+  return r+","+c;
+}
+/* =========================================================
+   RESET
+========================================================= */
+function resetGame(){
+  board=createBoard();
+  turn="w";
+  selected=null;
+  legalMoves=[];
+  moveHistory=[];
+  snapshots=[];
+  enPassant=null;
+  castling={
+    wK:true,
+    wQ:true,
+    bK:true,
+    bQ:true
+  };
+  persistentSplatter.clear();
+  pendingPromotion=null;
+  gameOver=false;
+  render();
+  setStatus(
+    gameMode==="ai"
+      ? "AI mode: you are White."
+      : "Choose a piece to begin."
+  );
+}
+function newGame(){
+  resetGame();
+}
+function setMode(mode){
+  gameMode=mode;
+  newGame();
+}
+function onlineDemo(){
+  alert(
+    "ONLINE MODE\n\n"+
+    "The current demo supports local Friend and AI play.\n\n"+
+    "A real online mode needs a server connection to synchronize moves between browsers."
+  );
+}
+/* =========================================================
+   RENDER
+========================================================= */
+function render(){
+  const boardElement=
+    document.getElementById("board");
+  boardElement.innerHTML="";
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const cell=
+        document.createElement("div");
+      cell.className=
+        "square "+
+        ((r+c)%2===0 ? "light":"dark");
+      if(
+        selected &&
+        selected.r===r &&
+        selected.c===c
+      ){
+        cell.classList.add("selected");
+      }
+      const possible=
+        legalMoves.find(
+          m=>
+            m.to.r===r &&
+            m.to.c===c
+        );
+      if(possible){
+        if(possible.capture){
+          cell.classList.add("capture");
+        }
+        else{
+          cell.classList.add("legal");
+        }
+      }
+      if(
+        persistentSplatter.has(
+          coordKey(r,c)
+        )
+      ){
+        cell.innerHTML+=splatterHTML();
+      }
+      if(c===0){
+        cell.innerHTML+=
+          `<span class="coordinate rank">${8-r}</span>`;
+      }
+      if(r===7){
+        cell.innerHTML+=
+          `<span class="coordinate file">${FILES[c]}</span>`;
+      }
+      const piece=board[r][c];
+      if(piece){
+        cell.innerHTML+=
+          `<span class="piece ${
+            piece.color==="w" ? "white":"black"
+          }">${SYMBOLS[piece.color][piece.type]}</span>`;
+      }
+      cell.onclick=()=>clickSquare(r,c);
+      boardElement.appendChild(cell);
+    }
+  }
+  document.getElementById("turn").textContent=
+    gameOver
+      ? "GAME OVER"
+      : turn==="w"
+        ? "WHITE TO MOVE"
+        : "BLACK TO MOVE";
+  document.getElementById("history").innerHTML=
+    moveHistory
+      .map(
+        (move,index)=>
+          `<div>${index+1}. ${move}</div>`
+      )
+      .join("");
+}
+/* =========================================================
+   PERSISTENT CAPTURE MARK
+========================================================= */
+function splatterHTML(){
+  return `
+    <span class="splatter">
+      <i class="main"></i>
+      <span class="s1"></span>
+      <span class="s2"></span>
+      <span class="s3"></span>
+      <span class="s4"></span>
+      <span class="s5"></span>
+      <span class="s6"></span>
+      <span class="s7"></span>
+      <span class="s8"></span>
+      <span class="s9"></span>
+      <span class="s10"></span>
+      <span class="s11"></span>
+      <span class="s12"></span>
+      <span class="drip"></span>
+    </span>
+  `;
+}
+/* =========================================================
+   MOVE GENERATION
+========================================================= */
+function pseudoMoves(r,c,attackOnly=false){
+  const piece=board[r][c];
+  if(!piece) return [];
+  const result=[];
+  function addMove(rr,cc,extra={}){
+    if(!inside(rr,cc)) return;
+    const target=board[rr][cc];
+    if(target && target.color===piece.color){
+      return;
+    }
+    result.push({
+      from:{r,c},
+      to:{r:rr,c:cc},
+      capture:!!target,
+      ...extra
+    });
+  }
+  /* PAWN */
+  if(piece.type==="P"){
+    const direction=
+      piece.color==="w" ? -1 : 1;
+    const startingRow=
+      piece.color==="w" ? 6 : 1;
+    if(!attackOnly){
+      if(
+        inside(r+direction,c) &&
+        !board[r+direction][c]
+      ){
+        addMove(r+direction,c);
+        if(
+          r===startingRow &&
+          !board[r+2*direction][c]
+        ){
+          addMove(
+            r+2*direction,
+            c,
+            {doubleStep:true}
+          );
+        }
+      }
+    }
+    for(const dc of [-1,1]){
+      const rr=r+direction;
+      const cc=c+dc;
+      if(!inside(rr,cc)) continue;
+      const target=board[rr][cc];
+      if(target && target.color!==piece.color){
+        addMove(rr,cc);
+      }
+      if(
+        enPassant &&
+        enPassant.r===rr &&
+        enPassant.c===cc
+      ){
+        addMove(
+          rr,
+          cc,
+          {enPassant:true}
+        );
+      }
+    }
+    return result;
+  }
+  /* KNIGHT */
+  if(piece.type==="N"){
+    const jumps=[
+      [-2,-1],
+      [-2,1],
+      [-1,-2],
+      [-1,2],
+      [1,-2],
+      [1,2],
+      [2,-1],
+      [2,1]
+    ];
+    for(const [dr,dc] of jumps){
+      addMove(
+        r+dr,
+        c+dc
+      );
+    }
+    return result;
+  }
+  /* KING */
+  if(piece.type==="K"){
+    for(let dr=-1;dr<=1;dr++){
+      for(let dc=-1;dc<=1;dc++){
+        if(dr===0 && dc===0) continue;
+        addMove(
+          r+dr,
+          c+dc
+        );
+      }
+    }
+    if(!attackOnly){
+      const color=piece.color;
+      const enemy=other(color);
+      const row=
+        color==="w" ? 7 : 0;
+      if(
+        r===row &&
+        c===4 &&
+        !isSquareAttacked(
+          row,
+          4,
+          enemy
+        )
+      ){
+        if(
+          castling[color+"K"] &&
+          !board[row][5] &&
+          !board[row][6] &&
+          board[row][7] &&
+          board[row][7].type==="R" &&
+          board[row][7].color===color &&
+          !isSquareAttacked(row,5,enemy) &&
+          !isSquareAttacked(row,6,enemy)
+        ){
+          addMove(
+            row,
+            6,
+            {castle:"K"}
+          );
+        }
+        if(
+          castling[color+"Q"] &&
+          !board[row][1] &&
+          !board[row][2] &&
+          !board[row][3] &&
+          board[row][0] &&
+          board[row][0].type==="R" &&
+          board[row][0].color===color &&
+          !isSquareAttacked(row,3,enemy) &&
+          !isSquareAttacked(row,2,enemy)
+        ){
+          addMove(
+            row,
+            2,
+            {castle:"Q"}
+          );
+        }
+      }
+    }
+    return result;
+  }
+  /* SLIDERS */
+  const directions=[];
+  if(
+    piece.type==="B" ||
+    piece.type==="Q"
+  ){
+    directions.push(
+      [-1,-1],
+      [-1,1],
+      [1,-1],
+      [1,1]
+    );
+  }
+  if(
+    piece.type==="R" ||
+    piece.type==="Q"
+  ){
+    directions.push(
+      [-1,0],
+      [1,0],
+      [0,-1],
+      [0,1]
+    );
+  }
+  for(const [dr,dc] of directions){
+    let rr=r+dr;
+    let cc=c+dc;
+    while(inside(rr,cc)){
+      const target=board[rr][cc];
+      if(!target){
+        addMove(rr,cc);
+      }
+      else{
+        if(target.color!==piece.color){
+          addMove(rr,cc);
+        }
+        break;
+      }
+      rr+=dr;
+      cc+=dc;
+    }
+  }
+  return result;
+}
+/* =========================================================
+   ATTACK DETECTION
+========================================================= */
+function isSquareAttacked(r,c,byColor){
+  for(let rr=0;rr<8;rr++){
+    for(let cc=0;cc<8;cc++){
+      const p=board[rr][cc];
+      if(
+        p &&
+        p.color===byColor
+      ){
+        const attacks=
+          pseudoMoves(
+            rr,
+            cc,
+            true
+          );
+        if(
+          attacks.some(
+            m=>
+              m.to.r===r &&
+              m.to.c===c
+          )
+        ){
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+function findKing(color){
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const p=board[r][c];
+      if(
+        p &&
+        p.color===color &&
+        p.type==="K"
+      ){
+        return {r,c};
+      }
+    }
+  }
+  return null;
+}
+function inCheck(color){
+  const king=findKing(color);
+  if(!king) return true;
+  return isSquareAttacked(
+    king.r,
+    king.c,
+    other(color)
+  );
+}
+/* =========================================================
+   LEGAL MOVES
+========================================================= */
+function makeTemporaryMove(move){
+  const moving=
+    board[move.from.r][move.from.c];
+  const captured=
+    board[move.to.r][move.to.c];
+  board[move.to.r][move.to.c]={
+    ...moving
+  };
+  board[move.from.r][move.from.c]=null;
+  let epCaptured=null;
+  if(move.enPassant){
+    const dir=
+      moving.color==="w" ? 1 : -1;
+    epCaptured=
+      board[
+        move.to.r+dir
+      ][move.to.c];
+    board[
+      move.to.r+dir
+    ][move.to.c]=null;
+  }
+  if(move.castle){
+    const row=move.from.r;
+    if(move.castle==="K"){
+      board[row][5]=board[row][7];
+      board[row][7]=null;
+    }
+    else{
+      board[row][3]=board[row][0];
+      board[row][0]=null;
+    }
+  }
+  return {
+    captured,
+    epCaptured
+  };
+}
+function undoTemporaryMove(move,info){
+  const moving=
+    board[move.to.r][move.to.c];
+  board[move.from.r][move.from.c]=moving;
+  board[move.to.r][move.to.c]=info.captured;
+  if(move.enPassant){
+    const dir=
+      moving.color==="w" ? 1 : -1;
+    board[
+      move.to.r+dir
+    ][move.to.c]=info.epCaptured;
+  }
+  if(move.castle){
+    const row=move.from.r;
+    if(move.castle==="K"){
+      board[row][7]=board[row][5];
+      board[row][5]=null;
+    }
+    else{
+      board[row][0]=board[row][3];
+      board[row][3]=null;
+    }
+  }
+}
+function legalMovesFor(r,c){
+  const piece=board[r][c];
+  if(!piece) return [];
+  const pseudo=
+    pseudoMoves(r,c);
+  const legal=[];
+  for(const move of pseudo){
+    const info=
+      makeTemporaryMove(move);
+    const safe=
+      !inCheck(piece.color);
+    undoTemporaryMove(
+      move,
+      info
+    );
+    if(safe){
+      legal.push(move);
+    }
+  }
+  return legal;
+}
+function allLegalMoves(color){
+  const all=[];
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      if(
+        board[r][c] &&
+        board[r][c].color===color
+      ){
+        all.push(
+          ...legalMovesFor(r,c)
+        );
+      }
+    }
+  }
+  return all;
+}
+/* =========================================================
+   CLICK HANDLING
+========================================================= */
+function clickSquare(r,c){
+  if(gameOver) return;
+  if(
+    gameMode==="ai" &&
+    turn==="b"
+  ){
+    return;
+  }
+  const piece=board[r][c];
+  if(selected){
+    const move=
+      legalMoves.find(
+        m=>
+          m.to.r===r &&
+          m.to.c===c
+      );
+    if(move){
+      saveSnapshot();
+      performMove(move);
+      return;
+    }
+    if(
+      piece &&
+      piece.color===turn
+    ){
+      selected={r,c};
+      legalMoves=
+        legalMovesFor(r,c);
+      render();
+      return;
+    }
+    selected=null;
+    legalMoves=[];
+    render();
+    return;
+  }
+  if(
+    piece &&
+    piece.color===turn
+  ){
+    selected={r,c};
+    legalMoves=
+      legalMovesFor(r,c);
+    render();
+  }
+}
+/* =========================================================
+   SNAPSHOTS
+========================================================= */
+function saveSnapshot(){
+  snapshots.push({
+    board:cloneBoard(board),
+    turn,
+    enPassant:
+      enPassant
+        ? {...enPassant}
+        : null,
+    castling:{...castling},
+    history:[
+      ...moveHistory
+    ],
+    splatter:[
+      ...persistentSplatter
+    ]
+  });
+}
+function undo(){
+  if(!snapshots.length) return;
+  const snap=snapshots.pop();
+  board=cloneBoard(snap.board);
+  turn=snap.turn;
+  enPassant=
+    snap.enPassant
+      ? {...snap.enPassant}
+      : null;
+  castling={...snap.castling};
+  moveHistory=[
+    ...snap.history
+  ];
+  persistentSplatter=
+    new Set(snap.splatter);
+  selected=null;
+  legalMoves=[];
+  gameOver=false;
+  render();
+  setStatus("Move undone.");
+}
+/* =========================================================
+   PERFORM MOVE
+========================================================= */
+function performMove(move){
+  const moving=
+    board[move.from.r][move.from.c];
+  const target=
+    board[move.to.r][move.to.c];
+  const wasCapture=
+    !!target ||
+    !!move.enPassant;
+  const fromName=
+    squareName(
+      move.from.r,
+      move.from.c
+    );
+  const toName=
+    squareName(
+      move.to.r,
+      move.to.c
+    );
+  /* EN PASSANT CAPTURE */
+  if(move.enPassant){
+    const dir=
+      moving.color==="w" ? 1 : -1;
+    board[
+      move.to.r+dir
+    ][move.to.c]=null;
+  }
+  /* MOVE */
+  board[move.to.r][move.to.c]={
+    ...moving
+  };
+  board[move.from.r][move.from.c]=null;
+  /* CASTLING */
+  if(move.castle){
+    const row=move.from.r;
+    if(move.castle==="K"){
+      board[row][5]=board[row][7];
+      board[row][7]=null;
+    }
+    else{
+      board[row][3]=board[row][0];
+      board[row][0]=null;
+    }
+  }
+  /* UPDATE CASTLING RIGHTS */
+  if(moving.type==="K"){
+    castling[moving.color+"K"]=false;
+    castling[moving.color+"Q"]=false;
+  }
+  if(moving.type==="R"){
+    if(
+      moving.color==="w" &&
+      move.from.r===7
+    ){
+      if(move.from.c===0)
+        castling.wQ=false;
+      if(move.from.c===7)
+        castling.wK=false;
+    }
+    if(
+      moving.color==="b" &&
+      move.from.r===0
+    ){
+      if(move.from.c===0)
+        castling.bQ=false;
+      if(move.from.c===7)
+        castling.bK=false;
+    }
+  }
+  /* EN PASSANT TARGET */
+  enPassant=null;
+  if(
+    moving.type==="P" &&
+    Math.abs(
+      move.to.r-move.from.r
+    )===2
+  ){
+    enPassant={
+      r:
+        (move.to.r+move.from.r)/2,
+      c:move.from.c
+    };
+  }
+  /* PROMOTION */
+  if(
+    moving.type==="P" &&
+    (move.to.r===0 ||
+     move.to.r===7)
+  ){
+    pendingPromotion={
+      r:move.to.r,
+      c:move.to.c
+    };
+    render();
+    document.getElementById(
+      "promotion"
+    ).style.display="flex";
+    if(wasCapture){
+      persistentSplatter.add(
+        coordKey(
+          move.to.r,
+          move.to.c
+        )
+      );
+      playCaptureEffect(
+        move,
+        moving
+      );
+    }
+    return;
+  }
+  finishMove(
+    move,
+    moving,
+    wasCapture,
+    fromName,
+    toName
+  );
+}
+/* =========================================================
+   FINISH MOVE
+========================================================= */
+function finishMove(
+  move,
+  moving,
+  wasCapture,
+  fromName,
+  toName
+){
+  if(wasCapture){
+    persistentSplatter.add(
+      coordKey(
+        move.to.r,
+        move.to.c
+      )
+    );
+  }
+  const notation=
+    `${moving.color==="w" ? "White":"Black"} `+
+    `${moving.type} `+
+    `
+{toName}`+
+    `${wasCapture ? " x":""}`;
+  moveHistory.push(notation);
+  selected=null;
+  legalMoves=[];
+  turn=other(turn);
+  render();
+  if(wasCapture){
+    playCaptureEffect(
+      move,
+      moving
+    );
+  }
+  updateGameState();
+  if(
+    gameMode==="ai" &&
+    turn==="b" &&
+    !gameOver
+  ){
+    setTimeout(
+      aiMove,
+      450
+    );
+  }
+}
+/* =========================================================
+   PROMOTION
+========================================================= */
+function promote(type){
+  if(!pendingPromotion) return;
+  const pos=
+    pendingPromotion;
+  board[pos.r][pos.c].type=
+    type;
+  document.getElementById(
+    "promotion"
+  ).style.display="none";
+  pendingPromotion=null;
+  const moving=
+    board[pos.r][pos.c];
+  turn=other(turn);
+  selected=null;
+  legalMoves=[];
+  moveHistory.push(
+    `${moving.color==="w" ? "White":"Black"} promotes to ${type}`
+  );
+  render();
+  updateGameState();
+  if(
+    gameMode==="ai" &&
+    turn==="b" &&
+    !gameOver
+  ){
+    setTimeout(
+      aiMove,
+      450
+    );
+  }
+}
+/* =========================================================
+   GAME STATE
+========================================================= */
+function updateGameState(){
+  const legal=
+    allLegalMoves(turn);
+  if(!legal.length){
+    gameOver=true;
+    if(inCheck(turn)){
+      setStatus(
+        `${turn==="w" ? "WHITE":"BLACK"} IS CHECKMATED!`
+      );
+    }
+    else{
+      setStatus(
+        "STALEMATE — DRAW"
+      );
+    }
+    render();
+    return;
+  }
+  if(inCheck(turn)){
+    setStatus(
+      `${turn==="w" ? "WHITE":"BLACK"} IS IN CHECK!`
+    );
+  }
+  else{
+    setStatus(
+      `${turn==="w" ? "White":"Black"} to move.`
+    );
+  }
+}
+function setStatus(text){
+  document.getElementById(
+    "status"
+  ).textContent=text;
+}
+/* =========================================================
+   RETRO CAPTURE EFFECTS
+========================================================= */
+function playCaptureEffect(
+  move,
+  moving
+){
+  const boardElement=
+    document.getElementById("board");
+  boardElement.classList.remove(
+    "boardShake"
+  );
+  void boardElement.offsetWidth;
+  boardElement.classList.add(
+    "boardShake"
+  );
+  const effects=
+    document.createElement("div");
+  effects.className="effects";
+  boardElement.appendChild(effects);
+  /* FAST FULL BOARD FLASH */
+  const flash=
+    document.createElement("div");
+  flash.className="fullFlash";
+  effects.appendChild(flash);
+  /* TARGET POSITION */
+  const cellSize=
+    804/8;
+  const x=
+    8+
+    move.to.c*cellSize+
+    cellSize/2;
+  const y=
+    8+
+    move.to.r*cellSize+
+    cellSize/2;
+  /* IMPACT */
+  const impact=
+    document.createElement("div");
+  impact.className="impact";
+  impact.style.left=x+"px";
+  impact.style.top=y+"px";
+  effects.appendChild(impact);
+  /* PIECE-SPECIFIC EFFECT */
+  if(moving.type==="P"){
+    pawnEffect(
+      effects,
+      x,
+      y
+    );
+  }
+  else if(moving.type==="R"){
+    rookEffect(
+      effects,
+      x,
+      y
+    );
+  }
+  else if(moving.type==="B"){
+    bishopEffect(
+      effects,
+      move
+    );
+  }
+  else if(moving.type==="N"){
+    knightEffect(
+      effects,
+      x,
+      y
+    );
+  }
+  else if(moving.type==="Q"){
+    const dr=
+      Math.abs(
+        move.to.r-move.from.r
+      );
+    const dc=
+      Math.abs(
+        move.to.c-move.from.c
+      );
+    if(dr===dc){
+      bishopEffect(
+        effects,
+        move
+      );
+    }
+    else{
+      rookEffect(
+        effects,
+        x,
+        y
+      );
+    }
+  }
+  else if(moving.type==="K"){
+    kingEffect(
+      effects,
+      x,
+      y
+    );
+  }
+  /* PIXEL EXPLOSION */
+  for(let i=0;i<28;i++){
+    const p=
+      document.createElement("div");
+    p.className="pixelParticle";
+    p.style.left=x+"px";
+    p.style.top=y+"px";
+    p.style.setProperty(
+      "--dx",
+      (Math.random()*180-90)+"px"
+    );
+    p.style.setProperty(
+      "--dy",
+      (Math.random()*180-90)+"px"
+    );
+    effects.appendChild(p);
+  }
+  setTimeout(()=>{
+    effects.remove();
+    boardElement.classList.remove(
+      "boardShake"
+    );
+  },500);
+}
+/* =========================================================
+   PAWN EFFECT
+========================================================= */
+function pawnEffect(
+  effects,
+  x,
+  y
+){
+  for(let i=0;i<5;i++){
+    const bolt=
+      document.createElement("div");
+    bolt.className="pixelBolt";
+    bolt.style.left=
+      (x-30-i*12)+"px";
+    bolt.style.top=
+      (y-4+i*2)+"px";
+    bolt.style.animationDelay=
+      (i*.025)+"s";
+    effects.appendChild(bolt);
+  }
+}
+/* =========================================================
+   ROOK EFFECT
+========================================================= */
+function rookEffect(
+  effects,
+  x,
+  y
+){
+  for(let i=0;i<4;i++){
+    const burst=
+      document.createElement("div");
+    burst.className="rapidBurst";
+    burst.style.left=
+      (x-20)+"px";
+    burst.style.top=
+      (y-25+i*16)+"px";
+    burst.style.animationDelay=
+      (i*.025)+"s";
+    effects.appendChild(burst);
+  }
+}
+/* =========================================================
+   BISHOP EFFECT
+========================================================= */
+function bishopEffect(
+  effects,
+  move
+){
+  const cellSize=100.5;
+  const x1=
+    8+
+    move.from.c*cellSize+
+    cellSize/2;
+  const y1=
+    8+
+    move.from.r*cellSize+
+    cellSize/2;
+  const x2=
+    8+
+    move.to.c*cellSize+
+    cellSize/2;
+  const y2=
+    8+
+    move.to.r*cellSize+
+    cellSize/2;
+  const dx=x2-x1;
+  const dy=y2-y1;
+  const distance=
+    Math.sqrt(
+      dx*dx+
+      dy*dy
+    );
+  const angle=
+    Math.atan2(dy,dx)*180/Math.PI;
+  const beam=
+    document.createElement("div");
+  beam.className="energyBeam";
+  beam.style.left=x1+"px";
+  beam.style.top=y1+"px";
+  beam.style.width=distance+"px";
+  beam.style.transform=
+    `rotate(${angle}deg)`;
+  effects.appendChild(beam);
+}
+/* =========================================================
+   KNIGHT EFFECT
+========================================================= */
+function knightEffect(
+  effects,
+  x,
+  y
+){
+  const arc=
+    document.createElement("div");
+  arc.className="arcParticle";
+  arc.style.left=
+    (x-25)+"px";
+  arc.style.top=
+    (y-10)+"px";
+  effects.appendChild(arc);
+}
+/* =========================================================
+   KING EFFECT
+========================================================= */
+function kingEffect(
+  effects,
+  x,
+  y
+){
+  const a=
+    document.createElement("div");
+  a.className=
+    "goldBurst one";
+  a.style.left=
+    (x-35)+"px";
+  a.style.top=
+    (y-4)+"px";
+  effects.appendChild(a);
+  const b=
+    document.createElement("div");
+  b.className=
+    "goldBurst two";
+  b.style.left=
+    (x-35)+"px";
+  b.style.top=
+    (y-4)+"px";
+  effects.appendChild(b);
+}
+/* =========================================================
+   AI
+========================================================= */
+function aiMove(){
+  if(gameOver || turn!=="b") return;
+  const moves=
+    allLegalMoves("b");
+  if(!moves.length) return;
+  let captures=
+    moves.filter(
+      m=>m.capture
+    );
+  const pool=
+    captures.length
+      ? captures
+      : moves;
+  const move=
+    pool[
+      Math.floor(
+        Math.random()*pool.length
+      )
+    ];
+  saveSnapshot();
+  performMove(move);
+}
+/* =========================================================
+   RULES MODAL
+========================================================= */
+function showRules(){
+  document.getElementById(
+    "rulesModal"
+  ).style.display="flex";
+}
+function hideRules(){
+  document.getElementById(
+    "rulesModal"
+  ).style.display="none";
+}
+/* =========================================================
+   START
+========================================================= */
+resetGame();
+</script>
+</body>
+</html>
